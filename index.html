@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>Gravador de Vídeo</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#141f31;--panel2:#1b2940;--text:#f3f6fb;--muted:#aab7ca;--accent:#5b8cff;--red:#ff5364;--green:#35c98a;--line:#2b3b54}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101c31,#080e19 65%);color:var(--text);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+main{width:min(920px,100%);margin:auto;padding:22px 16px 40px}.top{text-align:center;margin:8px 0 22px}.top h1{font-size:clamp(1.55rem,5vw,2.2rem);margin:0 0 6px}.top p{color:var(--muted);margin:0}
+.card{background:rgba(20,31,49,.96);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 12px 35px #0003}
+.preview-wrap{position:relative;background:#05080d;border-radius:15px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center}
+video{width:100%;height:100%;object-fit:contain;background:#05080d}.placeholder{position:absolute;text-align:center;color:var(--muted);padding:20px;pointer-events:none}.placeholder .cam{font-size:2.5rem;display:block;margin-bottom:8px}
+.status{display:flex;align-items:center;gap:9px;margin:13px 2px 0;color:var(--muted);font-size:.92rem}.dot{width:9px;height:9px;border-radius:50%;background:#8794a8}.dot.live{background:var(--red);box-shadow:0 0 0 5px #ff536422;animation:pulse 1.3s infinite}@keyframes pulse{50%{opacity:.45}}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:15px}.btn{border:0;border-radius:12px;padding:13px 17px;font-weight:700;font-size:.95rem;color:white;background:var(--panel2);cursor:pointer;flex:1;min-width:125px}.btn:disabled{opacity:.42;cursor:not-allowed}.primary{background:var(--accent)}.danger{background:#d93f51}.success{background:#16875c}.btn:active{transform:scale(.985)}
+h2{font-size:1.12rem;margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.field{display:flex;flex-direction:column;gap:7px}.field label{font-size:.9rem;color:var(--muted)}input,select{width:100%;min-height:47px;border:1px solid var(--line);border-radius:11px;background:#0d1727;color:var(--text);padding:10px 12px;font:inherit}
+.note{font-size:.86rem;color:var(--muted);margin:12px 0 0}.schedule-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.schedule-actions .btn{flex:1}
+.timer{font-variant-numeric:tabular-nums;font-size:1.1rem;font-weight:700;margin-left:auto;color:var(--text)}
+#message{margin-top:12px;padding:11px 13px;border-radius:10px;background:#0d1727;color:var(--muted);font-size:.9rem;min-height:42px}
+.downloads{display:flex;flex-direction:column;gap:9px}.file{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px;background:#0d1727;border:1px solid var(--line);border-radius:11px}.file a{color:#9dbaff;font-weight:700;text-decoration:none}.file small{display:block;color:var(--muted)}
+footer{text-align:center;color:#8290a5;font-size:.8rem;margin-top:20px}
+@media(max-width:560px){main{padding:16px 12px 30px}.card{padding:14px;border-radius:16px}.grid{grid-template-columns:1fr}.btn{min-width:calc(50% - 6px);padding:13px 10px}.file{align-items:flex-start;flex-direction:column}.file a{align-self:stretch;text-align:center;background:var(--panel2);padding:10px;border-radius:9px}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><h1>🎥 Gravador de Vídeo</h1><p>Grave pela câmera do dispositivo ou programe uma gravação.</p></header>
+
+<section class="card">
+  <div class="preview-wrap">
+    <video id="preview" autoplay muted playsinline></video>
+    <div class="placeholder" id="placeholder"><span class="cam">📷</span>A prévia da câmera aparecerá aqui</div>
+  </div>
+  <div class="status"><span class="dot" id="dot"></span><span id="status">Câmera desligada</span><span class="timer" id="timer">00:00</span></div>
+  <div class="controls">
+    <button class="btn primary" id="cameraBtn">Ligar câmera</button>
+    <button class="btn danger" id="recordBtn" disabled>● Gravar</button>
+    <button class="btn" id="stopBtn" disabled>Parar</button>
+    <button class="btn" id="flipBtn" disabled>Trocar câmera</button>
+  </div>
+  <div id="message" role="status">Toque em “Ligar câmera” e permita o acesso à câmera e ao microfone.</div>
+</section>
+
+<section class="card">
+  <h2>⏰ Agendar gravação</h2>
+  <div class="grid">
+    <div class="field"><label for="startAt">Data e hora para começar</label><input type="datetime-local" id="startAt"></div>
+    <div class="field"><label for="duration">Duração da gravação</label>
+      <select id="duration"><option value="0">Parar manualmente</option><option value="60">1 minuto</option><option value="300">5 minutos</option><option value="600">10 minutos</option><option value="1800">30 minutos</option><option value="3600">1 hora</option></select>
+    </div>
+  </div>
+  <div class="schedule-actions">
+    <button class="btn success" id="scheduleBtn">Agendar gravação</button>
+    <button class="btn" id="cancelScheduleBtn" disabled>Cancelar agendamento</button>
+  </div>
+  <p class="note">Importante: o agendamento funciona enquanto esta página permanecer aberta, o aparelho estiver ligado e o navegador não for suspenso. Mantenha o dispositivo conectado à energia para gravações longas.</p>
+</section>
+
+<section class="card">
+  <h2>📁 Gravações salvas nesta sessão</h2>
+  <div class="downloads" id="downloads"><span class="note">Nenhuma gravação ainda.</span></div>
+  <p class="note">Os vídeos são gerados no próprio aparelho. Baixe cada arquivo para guardá-lo; fechar ou atualizar a página pode apagar a lista desta sessão.</p>
+</section>
+<footer>Funciona em navegadores compatíveis com câmera e MediaRecorder. Use HTTPS ou localhost.</footer>
+</main>
+<script>
+(() => {
+ const $ = id => document.getElementById(id);
+ const preview=$('preview'), placeholder=$('placeholder'), status=$('status'), dot=$('dot'), timer=$('timer'), message=$('message');
+ let stream=null, recorder=null, chunks=[], recording=false, startedAt=0, timerInterval=null, scheduleTimeout=null, durationTimeout=null, facing='user', scheduleTime=null, takeNumber=0;
+
+ function say(text){message.textContent=text}
+ function setStatus(text,live=false){status.textContent=text;dot.classList.toggle('live',live)}
+ function formatTime(ms){let s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+ function updateTimer(){timer.textContent=formatTime(Date.now()-startedAt)}
+ function bestMime(){return ['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||''}
+
+ async function startCamera(){
+   if(stream) return true;
+   if(!navigator.mediaDevices?.getUserMedia){say('Este navegador não oferece acesso à câmera. Abra o arquivo em um navegador atualizado e em HTTPS.');return false}
+   try{
+     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}},audio:true});
+     preview.srcObject=stream;placeholder.hidden=true;
+     $('cameraBtn').textContent='Desligar câmera';$('recordBtn').disabled=false;$('flipBtn').disabled=false;
+     setStatus('Câmera pronta');say('Câmera e microfone ativados. Você já pode gravar ou agendar.');
+     return true;
+   }catch(e){say('Não foi possível acessar câmera/microfone: '+(e.message||e.name)+'. Verifique as permissões do navegador.');return false}
+ }
+ function stopCamera(){
+   if(recording) stopRecording();
+   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+   preview.srcObject=null;placeholder.hidden=false;
+   $('cameraBtn').textContent='Ligar câmera';$('recordBtn').disabled=true;$('flipBtn').disabled=true;
+   setStatus('Câmera desligada');
+ }
+ async function toggleCamera(){if(stream)stopCamera();else await startCamera()}
+ async function flipCamera(){
+   if(recording){say('Pare a gravação antes de trocar a câmera.');return}
+   facing=facing==='user'?'environment':'user';
+   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+   await startCamera();
+ }
+ async function startRecording(auto=false){
+   if(recording)return;
+   if(!await startCamera())return;
+   if(!window.MediaRecorder){say('Este navegador não suporta gravação de vídeo (MediaRecorder).');return}
+   chunks=[];
+   try{
+     const mime=bestMime();recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
+     recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+     recorder.onerror=e=>say('Erro durante a gravação: '+(e.error?.message||'falha desconhecida'));
+     recorder.onstop=saveRecording;
+     recorder.start(1000);recording=true;startedAt=Date.now();
+     $('recordBtn').disabled=true;$('stopBtn').disabled=false;
+     setStatus(auto?'Gravação agendada em andamento':'Gravando vídeo',true);
+     say(auto?'A gravação agendada começou.':'Gravação iniciada.');timerInterval=setInterval(updateTimer,500);
+     const seconds=Number($('duration').value);
+     if(seconds>0)durationTimeout=setTimeout(()=>stopRecording(),seconds*1000);
+   }catch(e){say('Não foi possível iniciar a gravação: '+e.message)}
+ }
+ function stopRecording(){
+   if(!recording)return;
+   recording=false;clearInterval(timerInterval);clearTimeout(durationTimeout);
+   if(recorder&&recorder.state!=='inactive')recorder.stop();
+   $('recordBtn').disabled=!stream;$('stopBtn').disabled=true;
+   setStatus('Finalizando vídeo…');say('Finalizando e preparando o arquivo para baixar…');
+ }
+ function saveRecording(){
+   const type=recorder?.mimeType||'video/webm';
+   const blob=new Blob(chunks,{type});chunks=[];
+   if(!blob.size){setStatus('Câmera pronta');say('O vídeo ficou vazio. Tente novamente.');return}
+   takeNumber++;
+   const url=URL.createObjectURL(blob), ext=type.includes('mp4')?'mp4':'webm';
+   const name='gravacao-'+new Date().toISOString().replace(/[:.]/g,'-')+'.'+ext;
+   const item=document.createElement('div');item.className='file';
+   const info=document.createElement('div');const title=document.createElement('strong');title.textContent='Gravação '+takeNumber;
+   const small=document.createElement('small');small.textContent=(blob.size/1024/1024).toFixed(2)+' MB · '+new Date().toLocaleString('pt-BR');
+   info.append(title,small);
+   const link=document.createElement('a');link.href=url;link.download=name;link.textContent='Baixar vídeo';
+   item.append(info,link);$('downloads').prepend(item);
+   if(takeNumber===1)$('downloads').querySelector('.note')?.remove();
+   setStatus('Câmera pronta');say('Vídeo pronto! Toque em “Baixar vídeo” para salvar no aparelho.');
+ }
+ async function schedule(){
+   const value=$('startAt').value;
+   if(!value){say('Escolha a data e a hora do agendamento.');return}
+   const when=new Date(value).getTime(), delay=when-Date.now();
+   if(!Number.isFinite(when)||delay<1000){say('Escolha um horário futuro.');return}
+   if(delay>2147480000){say('Escolha um horário dentro dos próximos 24 dias.');return}
+   if(!await startCamera())return;
+   scheduleTime=when;
+   $('scheduleBtn').disabled=true;$('cancelScheduleBtn').disabled=false;
+   setStatus('Gravação agendada');say('Agendado para '+new Date(when).toLocaleString('pt-BR')+'. Mantenha esta página aberta.');
+   scheduleTimeout=setTimeout(()=>{scheduleTime=null;$('scheduleBtn').disabled=false;$('cancelScheduleBtn').disabled=true;startRecording(true)},delay);
+ }
+ function cancelSchedule(){
+   clearTimeout(scheduleTimeout);scheduleTime=null;
+   $('scheduleBtn').disabled=false;$('cancelScheduleBtn').disabled=true;
+   setStatus(stream?'Câmera pronta':'Câmera desligada');say('Agendamento cancelado.');
+ }
+ $('cameraBtn').addEventListener('click',toggleCamera);
+ $('recordBtn').addEventListener('click',()=>startRecording(false));
+ $('stopBtn').addEventListener('click',stopRecording);
+ $('flipBtn').addEventListener('click',flipCamera);
+ $('scheduleBtn').addEventListener('click',schedule);
+ $('cancelScheduleBtn').addEventListener('click',cancelSchedule);
+ window.addEventListener('beforeunload',e=>{if(recording||scheduleTime){e.preventDefault();e.returnValue='';}});
+ const d=new Date(Date.now()+60000);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('startAt').value=d.toISOString().slice(0,16);
+})();
+</script>
+</body>
+</html>
